@@ -217,6 +217,34 @@ func TestConfigSuite(t *testing.T) {
 	suite.Run(t, new(ConfigSuite))
 }
 
+func TestTLSGroupsEnvironmentOverride(t *testing.T) {
+	t.Setenv("REGISTRY_HTTP_TLS_GROUPS_0", "X25519")
+	t.Setenv("REGISTRY_HTTP_TLS_GROUPS_1", "P256")
+	config, err := Parse(strings.NewReader(configYamlV0_1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(config.HTTP.TLS.Groups, []string{"X25519", "P256"}) {
+		t.Fatalf("unexpected TLS groups: %v", config.HTTP.TLS.Groups)
+	}
+}
+
+func TestTLSGroupsYAML(t *testing.T) {
+	const configYAML = `version: 0.1
+storage: inmemory
+http:
+  tls:
+    groups: [X25519, P256]
+`
+	config, err := Parse(strings.NewReader(configYAML))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(config.HTTP.TLS.Groups, []string{"X25519", "P256"}) {
+		t.Fatalf("unexpected TLS groups: %v", config.HTTP.TLS.Groups)
+	}
+}
+
 func (suite *ConfigSuite) SetupTest() {
 	suite.expectedConfig = copyConfig(configStruct)
 }

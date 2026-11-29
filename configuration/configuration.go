@@ -250,6 +250,9 @@ type TLS struct {
 	// Specifies a list of cipher suites allowed
 	CipherSuites []string `yaml:"ciphersuites,omitempty"`
 
+	// Groups specifies allowed TLS key exchange groups; an empty list uses Go defaults.
+	Groups []string `yaml:"groups,omitempty"`
+
 	// LetsEncrypt is used to configuration setting up TLS through
 	// Let's Encrypt instead of manually specifying certificate and
 	// key. If a TLS certificate is specified, the Let's Encrypt

@@ -24,6 +24,7 @@ import (
 	"github.com/distribution/distribution/v3/configuration"
 	"github.com/distribution/distribution/v3/health"
 	"github.com/distribution/distribution/v3/internal/dcontext"
+	"github.com/distribution/distribution/v3/internal/tlsgroups"
 	"github.com/distribution/distribution/v3/registry/handlers"
 	"github.com/distribution/distribution/v3/registry/listener"
 	"github.com/distribution/distribution/v3/tracing"
@@ -255,11 +256,24 @@ func (registry *Registry) ListenAndServe() error {
 			dcontext.GetLogger(registry.app).Infof("restricting TLS cipher suites to: %s", strings.Join(getCipherSuiteNames(tlsCipherSuites), ","))
 		}
 
+		groups, err := tlsgroups.Parse(config.HTTP.TLS.Groups)
+		if err != nil {
+			return fmt.Errorf("http.tls.groups: %w", err)
+		}
+		if len(groups) > 0 {
+			for _, cipher := range tlsCipherSuites {
+				if strings.HasPrefix(tls.CipherSuiteName(cipher), "TLS_RSA_WITH_") {
+					return fmt.Errorf("http.tls.groups cannot be used with static RSA cipher suite %s", tls.CipherSuiteName(cipher))
+				}
+			}
+		}
+
 		tlsConf := &tls.Config{
-			ClientAuth:   tls.NoClientCert,
-			NextProtos:   nextProtos(config),
-			MinVersion:   tlsMinVersion,
-			CipherSuites: tlsCipherSuites,
+			ClientAuth:       tls.NoClientCert,
+			NextProtos:       nextProtos(config),
+			MinVersion:       tlsMinVersion,
+			CipherSuites:     tlsCipherSuites,
+			CurvePreferences: groups,
 		}
 
 		if config.HTTP.TLS.LetsEncrypt.CacheFile != "" {

@@ -172,7 +172,7 @@ func (p *Parser) overwriteFields(v reflect.Value, fullpath string, path []string
 			return fmt.Errorf("non-numeric index: %s", path[0])
 		}
 
-		if idx > v.Len() {
+		if idx < 0 || idx > v.Len() {
 			return fmt.Errorf("undefined index: %s", path[0])
 		}
 
@@ -183,6 +183,14 @@ func (p *Parser) overwriteFields(v reflect.Value, fullpath string, path []string
 			typ := v.Type().Elem()
 			elem := reflect.New(typ).Elem()
 			v.Set(reflect.Append(v, elem))
+		}
+		if len(path) == 1 {
+			elem := reflect.New(v.Type().Elem())
+			if err := yaml.Unmarshal([]byte(payload), elem.Interface()); err != nil {
+				return err
+			}
+			v.Index(idx).Set(elem.Elem())
+			return nil
 		}
 		return p.overwriteFields(v.Index(idx), fullpath, path[1:], payload)
 	case reflect.Interface:
